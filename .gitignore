@@ -1,0 +1,7 @@
+﻿################################################################################
+# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
+################################################################################
+
+/.vs/asd/v17
+/conzol/.vs/conzol
+/conzol/conzol/obj
