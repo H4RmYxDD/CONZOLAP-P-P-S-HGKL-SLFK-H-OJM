@@ -2,7 +2,7 @@
 
 namespace conzol;
 
-public static class AdatTarolo
+public static class Adatok
 {
     private static readonly string FileName =
         Path.Combine(AppContext.BaseDirectory, "adatok.json");

@@ -1,6 +1,6 @@
 ﻿using conzol;
 
-var adat = AdatTarolo.Betoltes();
+var adat = Adatok.Betoltes();
 var raktar = new RaktarService(adat.Products, adat.Orders);
 
 bool fut = true;
@@ -15,68 +15,126 @@ while (fut)
     Console.WriteLine("5. Eladás");
     Console.WriteLine("6. Riportok");
     Console.WriteLine("0. Kilépés");
+    Console.Write("Választás: ");
 
     try
     {
-        switch (Console.ReadLine())
+        var valasz = Console.ReadLine();
+
+        switch (valasz)
         {
             case "1":
+                Console.Write("Név: ");
+                var nev = Console.ReadLine()?.Trim();
+                while (string.IsNullOrWhiteSpace(nev))
                 {
-                    var nev = ReadString("Név: ");
-                    var ar = ReadDouble("Ár: ", 1);
-                    var k = ReadInt("Készlet: ", 0);
-
-                    raktar.Hozzaad(new Cukorka
-                    {
-                        Nev = nev,
-                        Ar = ar,
-                        KeszletMennyiseg = k
-                    });
-                    break;
+                    Console.Write("Nem lehet üres, újra: ");
+                    nev = Console.ReadLine()?.Trim();
                 }
 
+                double ar;
+                Console.Write("Ár: ");
+                while (!double.TryParse(Console.ReadLine(), out ar) || ar < 1)
+                {
+                    Console.Write("Érvénytelen ár (min 1), próbáld újra: ");
+                }
 
-            case "2":
+                int keszlet;
+                Console.Write("Készlet: ");
+                while (!int.TryParse(Console.ReadLine(), out keszlet) || keszlet < 0)
+                {
+                    Console.Write("Érvénytelen készlet (>=0), újra: ");
+                }
+
+                raktar.Hozzaad(new Cukorka { Nev = nev, Ar = ar, KeszletMennyiseg = keszlet });
+                break;
+
+            case "2":  
+                Console.WriteLine();
                 foreach (var c in raktar.Osszes())
-                    Console.WriteLine($"{c.Nev} | {c.Ar} | {c.KeszletMennyiseg}");
+                    Console.WriteLine($"{c.Nev} | {c.Ar} Ft | {c.KeszletMennyiseg} db");
+
                 Console.ReadLine();
                 break;
 
-            case "3":
+             
+            case "3":   
+                Console.Write("Melyik cukorkát módosítod? ");
+                var regiNev = Console.ReadLine()?.Trim();
+
+                Console.Write("Új név (Enter, ha nem változik): ");
+                var ujNev = Console.ReadLine();
+
+                Console.Write("Új ár (Enter = marad): ");
+                var arSzoveg = Console.ReadLine();
+                double? ujAr = null;
+                if (!string.IsNullOrWhiteSpace(arSzoveg))
                 {
-                    var regi = ReadString("Régi név: ");
-
-                    Console.Write("Új név (Enter = nincs): ");
-                    var ujNev = Console.ReadLine();
-
-                    var ujAr = ReadOptionalDouble("Új ár (Enter = nincs): ");
-                    var ujKeszlet = ReadOptionalInt("Új készlet (Enter = nincs): ");
-
-                    raktar.Frissit(regi, ujNev, ujAr, ujKeszlet);
-                    break;
+                    if (double.TryParse(arSzoveg, out double a) && a >= 0) ujAr = a;
+                    else Console.WriteLine("Hibás ár, figyelmen kívül hagyom.");
                 }
 
-
-            case "4":
+                Console.Write("Új készlet (Enter = marad): ");
+                var ksz = Console.ReadLine();
+                int? ujKeszlet = null;
+                if (!string.IsNullOrWhiteSpace(ksz))
                 {
-                    var nev = ReadString("Törlendő név: ");
-                    raktar.Torol(nev);
-                    break;
+                    if (int.TryParse(ksz, out int k) && k >= 0) ujKeszlet = k;
+                    else Console.WriteLine("Hibás készlet, kihagyva.");
                 }
 
+                raktar.Frissit(regiNev, ujNev, ujAr, ujKeszlet);
+                break;
+
+            case "4":   
+                Console.Write("Melyik cukorkát töröljük? ");
+                var torolNev = Console.ReadLine()?.Trim();
+                raktar.Torol(torolNev);
+                break;
 
             case "5":
-                {
-                    var nev = ReadString("Név: ");
-                    var m = ReadInt("Mennyiség: ", 1);
+                Console.Write("Mit adsz el? ");
+                var eladNev = Console.ReadLine()?.Trim();
 
-                    raktar.Eladas(nev, m);
-                    break;
+                int menny;
+                Console.Write("Mennyit? ");
+                while (!int.TryParse(Console.ReadLine(), out menny) || menny <= 0)
+                {
+                    Console.Write("Érvénytelen mennyiség (>0): ");
                 }
 
+                raktar.Eladas(eladNev, menny);
+                break;
 
-            case "6":
-                Riportok(raktar);
+            case "6":  
+                Console.Clear();
+                Console.WriteLine("=== Riportok ===\n");
+
+                var legtobb = raktar.LegtobbetEladott();
+                if (legtobb.HasValue)
+                    Console.WriteLine($"Legtöbb eladás: {legtobb.Value.Nev} — {legtobb.Value.Mennyiseg} db");
+                else
+                    Console.WriteLine("Még nincs eladás.");
+
+                Console.WriteLine();
+
+                var nemEladott = raktar.NemEladottCukorkak();
+                if (nemEladott.Any())
+                {
+                    Console.WriteLine("Amiket még nem vittek el:");
+                    foreach (var x in nemEladott)
+                        Console.WriteLine($" - {x.Nev}");
+                }
+                else
+                {
+                    Console.WriteLine("Mindenből volt már eladás.");
+                }
+
+                Console.WriteLine();
+                Console.WriteLine($"Összes bevétel: {raktar.OsszArbevetel()} Ft");
+
+                Console.WriteLine("\nEnter a visszalépéshez...");
+                Console.ReadLine();
                 break;
 
             case "0":
@@ -86,110 +144,9 @@ while (fut)
     }
     catch (Exception ex)
     {
-        Console.WriteLine($"Hiba: {ex.Message}");
+        Console.WriteLine($"Hiba történt: {ex.Message}");
         Console.ReadLine();
     }
 
-    AdatTarolo.Mentes(adat);
-}
-
-static void Riportok(RaktarService raktar)
-{
-    Console.Clear();
-    Console.WriteLine("=== RI PORTOK ===\n");
-
-    var legtobb = raktar.LegtobbetEladott();
-    if (legtobb.HasValue)
-        Console.WriteLine($"Legtöbbet eladott: {legtobb.Value.Nev} ({legtobb.Value.Mennyiseg} db)");
-    else
-        Console.WriteLine("Még nincs eladás.");
-
-    Console.WriteLine();
-
-    var nemEladottak = raktar.NemEladottCukorkak();
-    if (nemEladottak.Any())
-    {
-        Console.WriteLine("Nem eladott cukorkák:");
-        foreach (var c in nemEladottak)
-            Console.WriteLine($" - {c.Nev}");
-    }
-    else
-    {
-        Console.WriteLine("Minden cukorka el lett adva.");
-    }
-
-    Console.WriteLine();
-    Console.WriteLine($"Összes árbevétel: {raktar.OsszArbevetel()} Ft");
-
-    Console.WriteLine("\nEnter a visszalépéshez...");
-    Console.ReadLine();
-}
-
-static string ReadString(string label)
-{
-    while (true)
-    {
-        Console.Write(label);
-        var input = Console.ReadLine();
-
-        if (!string.IsNullOrWhiteSpace(input))
-            return input.Trim();
-
-        Console.WriteLine("❌ Nem lehet üres!");
-    }
-}
-
-static int ReadInt(string label, int min = 0)
-{
-    while (true)
-    {
-        Console.Write(label);
-        if (int.TryParse(Console.ReadLine(), out int value) && value >= min)
-            return value;
-
-        Console.WriteLine($"❌ Érvénytelen szám (min: {min})!");
-    }
-}
-
-static double ReadDouble(string label, double min = 0)
-{
-    while (true)
-    {
-        Console.Write(label);
-        if (double.TryParse(Console.ReadLine(), out double value) && value >= min)
-            return value;
-
-        Console.WriteLine($"❌ Érvénytelen szám (min: {min})!");
-    }
-}
-
-static int? ReadOptionalInt(string label)
-{
-    Console.Write(label);
-    var input = Console.ReadLine();
-
-    if (string.IsNullOrWhiteSpace(input))
-        return null;
-
-    if (int.TryParse(input, out int value) && value >= 0)
-        return value;
-
-    Console.WriteLine("❌ Hibás szám, kihagyva.");
-    return null;
-}
-
-
-static double? ReadOptionalDouble(string label)
-{
-    Console.Write(label);
-    var input = Console.ReadLine();
-
-    if (string.IsNullOrWhiteSpace(input))
-        return null;
-
-    if (double.TryParse(input, out double value) && value >= 0)
-        return value;
-
-    Console.WriteLine("❌ Hibás szám, kihagyva.");
-    return null;
+    Adatok.Mentes(adat);
 }

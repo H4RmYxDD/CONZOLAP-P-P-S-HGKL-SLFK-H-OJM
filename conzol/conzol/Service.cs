@@ -15,17 +15,16 @@ public class RaktarService
 
     public Cukorka KeresNevAlapjan(string nev) =>
         _cukorkak.FirstOrDefault(c =>
-            c.Nev.Equals(nev, StringComparison.OrdinalIgnoreCase));
+            c.Nev.Equals(nev));
 
     public void Hozzaad(Cukorka uj)
     {
-        if (_cukorkak.Any(c => c.Nev.Equals(uj.Nev, StringComparison.OrdinalIgnoreCase)))
+        if (_cukorkak.Any(c => c.Nev.Equals(uj.Nev)))
             throw new Exception("Ilyen nevű cukorka már létezik.");
 
         _cukorkak.Add(uj);
     }
 
-    // ✏️ SZERKESZTÉS
     public void Frissit(string regiNev, string ujNev, double? ujAr, int? ujKeszlet)
     {
         var c = KeresNevAlapjan(regiNev);
@@ -36,7 +35,6 @@ public class RaktarService
         if (ujKeszlet.HasValue) c.KeszletMennyiseg = ujKeszlet.Value;
     }
 
-    // 🗑️ TÖRLÉS
     public void Torol(string nev)
     {
         var c = KeresNevAlapjan(nev);
@@ -45,7 +43,6 @@ public class RaktarService
         _cukorkak.Remove(c);
     }
 
-    // 💰 ELADÁS
     public void Eladas(string nev, int mennyiseg)
     {
         var c = KeresNevAlapjan(nev);
@@ -63,9 +60,6 @@ public class RaktarService
             Datum = DateTime.Now
         });
     }
-
-    // ===== RI PORTOK =====
-
     public (string Nev, int Mennyiseg)? LegtobbetEladott()
     {
         if (_eladasok.Count == 0) return null;
